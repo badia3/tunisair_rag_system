@@ -2,6 +2,7 @@ import time
 from pinecone import Pinecone , ServerlessSpec
 from langchain_ollama import OllamaEmbeddings
 from langchain_openai import OpenAIEmbeddings
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_pinecone import PineconeVectorStore
 from app.core.config import get_settings
 
@@ -16,6 +17,7 @@ EMBEDDING_DIMENSIONS = {
     "text-embedding-3-small": 1536,
     "text-embedding-3-large": 3072,
     "text-embedding-ada-002": 1536,
+    "gemini-embedding-001": 3072,
     "all-minilm-l6-v2": 384,
     "nomic-embed-text": 768,
 }
@@ -25,6 +27,8 @@ EMBEDDING_DIMENSIONS = {
 def _configured_embedding_model() -> str:
     if settings.embedding_provider == "openai":
         return settings.openai_embedding_model
+    if settings.embedding_provider == "gemini":
+        return settings.gemini_embedding_model
     if settings.embedding_provider == "ollama":
         return settings.embedding_model
     raise ValueError(f"Unsupported EMBEDDING_PROVIDER: {settings.embedding_provider}")
@@ -73,6 +77,16 @@ def get_embeddings():
                 model=settings.openai_embedding_model,
                 api_key=settings.openai_api_key,
             )
+        elif settings.embedding_provider == "gemini":
+            if not settings.gemini_api_key:
+                raise RuntimeError(
+                    "GEMINI_API_KEY is required when EMBEDDING_PROVIDER is set to gemini"
+                )
+            _embeddings = GoogleGenerativeAIEmbeddings(
+                model=settings.gemini_embedding_model,
+                google_api_key=settings.gemini_api_key,
+                output_dimensionality=3072,
+            )
         else:
             raise ValueError(
                 f"Unsupported EMBEDDING_PROVIDER: {settings.embedding_provider}"
@@ -105,7 +119,7 @@ def ensure_index():
         if current_dimension is not None and current_dimension != desired_dimension:
             raise RuntimeError(
                 f"Pinecone index '{settings.pinecone_index_name}' has dimension "
-                f"{current_dimension}, but embedding model '{settings.embedding_model}' "
+                f"{current_dimension}, but embedding model '{embedding_model}' "
                 f"requires {desired_dimension}. Configure a compatible index; the "
                 "existing index was not changed."
             )

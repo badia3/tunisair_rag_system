@@ -1,0 +1,57 @@
+{
+  "https://www.tunisair.com/fr": {
+    "content_sha256": "2750a842fe7082d10f446aed098419f4c95a556e2f271ccfa2108bba228d14ac",
+    "vector_ids": [
+      "9554392b-f05a-54b4-bec2-d60bede989c0",
+      "47053c9d-2766-58c4-8c68-2991f8f3d4e3",
+      "8aa0dc09-94af-5332-8a78-78a5e101b15e",
+      "9c266cf2-dd8b-57da-b0ea-4a7b31476df8",
+      "88028bea-a795-5ccf-b2d4-fb51f8ec338c",
+      "81c276d9-7e4e-5c58-8be0-f62bfc41ade7",
+      "54ed9275-67bd-51fb-9d06-b7933ce110b6",
+      "e4a5bafe-11ea-557f-a37f-0585f3142eb4",
+      "8ecec31f-1b4f-52d9-bef9-8bb08a5b43a0"
+    ]
+  },
+  "https://www.tunisair.com/fr/offres": {
+    "content_sha256": "d63fe01a3403eca3c51ea754a34960997b32dad24c9f93f513e3afa7bdbd6dd8",
+    "vector_ids": [
+      "ada02d45-059f-5364-8f75-8a84a9161295",
+      "da6628ae-cdfd-546a-814a-c4813762c285",
+      "30bac67a-506f-599e-80fe-ce9b4c14f281"
+    ]
+  },
+  "https://www.tunisair.com/fr/vols-en-cours": {
+    "content_sha256": "f9b88bcae0c93f8b085c89e6e8eab637cc93eb3f1fd17ed2a7dcef31860da514",
+    "vector_ids": [
+      "81b7fb0b-a0f5-5c0a-ae2b-25521dab9d18",
+      "4b1e4e64-0932-5109-a9f5-1e5ad410a9bd",
+      "ac49e437-ad04-53ec-9f1d-9fecb1d81655",
+      "b0cd50ef-f444-5274-b410-28e2075cf0a1",
+      "8d3f12ce-70f5-572c-91d2-9f04891c9b8b",
+      "dc1a1c68-8aa3-5c0b-9b37-1ce2c9801c9f",
+      "98afe723-f27e-567c-bf37-7497a13a659c",
+      "f29371e7-b8e1-53c0-8c33-a4350ec7f84b",
+      "269b7863-ab5f-5469-bc5b-b737a07d523d",
+      "c87132b9-0e37-537f-bc4d-5b2af2a0cee2",
+      "fb45d4e8-0af1-5fd7-874a-d1cb1fed851e",
+      "4d2ca62b-5e30-5c08-9dcb-3f709d28bc03",
+      "184c1353-2b02-5cf4-a890-9e6dc45c9a84",
+      "4113c65d-bd1f-54a9-b77a-35309431ddf3",
+      "31f1c362-7060-5f19-a999-01917306e224"
+    ]
+  },
+  "https://flights.tunisair.com/fr": {
+    "content_sha256": "98e4c1a67c428d455c9169e78c0c470e74cf96eb7158adc9d6213e131af3a8bd",
+    "vector_ids": [
+      "6d8f3eac-62a9-58ef-8a65-9aa80e524da1",
+      "5f3e1917-7b28-5c1c-8266-4401c5dce264",
+      "45240ac6-9ad3-54ed-b3b7-dead768897b7",
+      "b090fdde-08c3-579f-b4b7-6c5a7cbee9bf",
+      "1dbdf95b-fe6b-594e-86ec-20a7ba259b94",
+      "0030e3bf-6b1d-53b4-b3fb-1e36d9158dca",
+      "7c679bf6-ff0d-51b4-a5bf-344757564d9f",
+      "0bf9e452-b839-5b17-9931-8a89db74cad9"
+    ]
+  }
+}

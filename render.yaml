@@ -12,23 +12,23 @@ services:
         value: production
 
       - key: LLM_PROVIDER
-        value: openai
+        value: gemini
 
-      - key: OPENAI_CHAT_MODEL
-        value: gpt-4o-mini
-      - key: OPENAI_API_KEY
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-4-hydrogen
+      - key: GEMINI_API_KEY
         sync: false
 
       - key: EMBEDDING_PROVIDER
-        value: openai
+        value: gemini
 
-      - key: OPENAI_EMBEDDING_MODEL
-        value: text-embedding-3-small
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
       - key: PINECONE_API_KEY
         sync: false
 
       - key: PINECONE_INDEX_NAME
-        value: tunisair-rag-openai-1536
+        value: tunisair-rag-gemini-3072
 
       - key: PINECONE_NAMESPACE
         value: tunisair-fr

@@ -137,8 +137,9 @@
     <span>Voyagez en toute sérénité.</span>
     <a href="https://www.tunisair.com/fr" target="_blank" rel="noopener noreferrer">Informations de voyage <span aria-hidden="true">↗</span></a>
   </footer>
+  <div id="app-config" hidden data-config="{{ {'apiBaseUrl': api_base_url, 'staticPages': static_pages}|tojson|forceescape }}"></div>
   <script>
-    window.APP_CONFIG = {{ {"apiBaseUrl": api_base_url, "staticPages": static_pages}|tojson }};
+    window.APP_CONFIG = JSON.parse(document.getElementById("app-config").dataset.config);
   </script>
   <script src="static/js/app.js"></script>
 </body>

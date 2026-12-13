@@ -12,6 +12,7 @@ from urllib.request import Request
 from unittest.mock import Mock, patch
 
 from langchain_core.documents import Document
+from langchain_core.messages import AIMessage
 
 from build_pages import build_site
 from app.rag import vectorstore
@@ -132,6 +133,23 @@ class TunisairAllowlistTests(unittest.TestCase):
         self.assertEqual(BOOKING_HOST, urlsplit(result["citations"][0]["url"]).hostname)
         self.assertIn("booking site not fetched", result["trace"][0])
 
+    def test_direct_answer_normalizes_gemini_text_content_blocks(self):
+        state = {"question": "Bonjour", "trace": []}
+        model = Mock()
+        model.invoke.return_value = AIMessage(content=[
+            {"type": "text", "text": "Bonjour, "},
+            {"type": "text", "text": "comment puis-je vous aider ?"},
+        ])
+
+        with patch.object(workflow, "llm", return_value=model):
+            result = workflow.direct_answer(state)
+
+        self.assertEqual(
+            "Bonjour, comment puis-je vous aider ?",
+            result["answer"],
+        )
+        self.assertIsInstance(result["answer"], str)
+
 
 class LLMProviderTests(unittest.TestCase):
     def test_openai_provider_uses_configured_model_and_api_key(self):
@@ -169,6 +187,42 @@ class LLMProviderTests(unittest.TestCase):
                 workflow.llm()
 
         chat_openai.assert_not_called()
+
+    def test_gemini_provider_uses_configured_model_and_api_key(self):
+        config = SimpleNamespace(
+            llm_provider="gemini",
+            gemini_api_key="test-key",
+            gemini_chat_model="gemini-test-model",
+        )
+        with (
+            patch.object(workflow, "settings", config),
+            patch.object(workflow, "_llm", None),
+            patch.object(workflow, "ChatGoogleGenerativeAI") as chat_gemini,
+        ):
+            result = workflow.llm()
+
+        chat_gemini.assert_called_once_with(
+            model="gemini-test-model",
+            google_api_key="test-key",
+            temperature=0,
+        )
+        self.assertIs(result, chat_gemini.return_value)
+
+    def test_gemini_provider_requires_api_key(self):
+        config = SimpleNamespace(
+            llm_provider="gemini",
+            gemini_api_key="",
+            gemini_chat_model="gemini-test-model",
+        )
+        with (
+            patch.object(workflow, "settings", config),
+            patch.object(workflow, "_llm", None),
+            patch.object(workflow, "ChatGoogleGenerativeAI") as chat_gemini,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "GEMINI_API_KEY is required"):
+                workflow.llm()
+
+        chat_gemini.assert_not_called()
 
     def test_ollama_remains_the_default_provider(self):
         config = SimpleNamespace(
@@ -497,6 +551,45 @@ class PineconeSafetyTests(unittest.TestCase):
 
         openai_embeddings.assert_not_called()
 
+    def test_gemini_embedding_provider_uses_configured_model_and_api_key(self):
+        with (
+            patch.object(vectorstore.settings, "embedding_provider", "gemini"),
+            patch.object(
+                vectorstore.settings,
+                "gemini_embedding_model",
+                "gemini-embedding-001",
+            ),
+            patch.object(vectorstore.settings, "gemini_api_key", "test-key"),
+            patch.object(vectorstore, "_embeddings", None),
+            patch.object(
+                vectorstore, "GoogleGenerativeAIEmbeddings"
+            ) as gemini_embeddings,
+        ):
+            result = vectorstore.get_embeddings()
+            dimension = vectorstore.get_embedding_dimension()
+
+        gemini_embeddings.assert_called_once_with(
+            model="gemini-embedding-001",
+            google_api_key="test-key",
+            output_dimensionality=3072,
+        )
+        self.assertIs(result, gemini_embeddings.return_value)
+        self.assertEqual(3072, dimension)
+
+    def test_gemini_embedding_provider_requires_api_key(self):
+        with (
+            patch.object(vectorstore.settings, "embedding_provider", "gemini"),
+            patch.object(vectorstore.settings, "gemini_api_key", ""),
+            patch.object(vectorstore, "_embeddings", None),
+            patch.object(
+                vectorstore, "GoogleGenerativeAIEmbeddings"
+            ) as gemini_embeddings,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "GEMINI_API_KEY is required"):
+                vectorstore.get_embeddings()
+
+        gemini_embeddings.assert_not_called()
+
     def test_ollama_embedding_provider_remains_the_default(self):
         with (
             patch.object(vectorstore.settings, "embedding_provider", "ollama"),
@@ -506,13 +599,14 @@ class PineconeSafetyTests(unittest.TestCase):
             patch.object(vectorstore, "OllamaEmbeddings") as ollama_embeddings,
         ):
             result = vectorstore.get_embeddings()
+            dimension = vectorstore.get_embedding_dimension()
 
         ollama_embeddings.assert_called_once_with(
             model="nomic-embed-text",
             base_url="http://localhost:11434",
         )
         self.assertIs(result, ollama_embeddings.return_value)
-        self.assertEqual(768, vectorstore.get_embedding_dimension())
+        self.assertEqual(768, dimension)
 
 
 if __name__ == "__main__":

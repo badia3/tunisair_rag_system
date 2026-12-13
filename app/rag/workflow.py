@@ -3,8 +3,10 @@ import re
 import unicodedata
 from datetime import date
 from typing import Literal
+from langchain_core.messages import BaseMessage
 from langchain_openai import ChatOpenAI
 from langchain_ollama import ChatOllama
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import StateGraph, START, END
 from app.core.config import get_settings
 from app.rag.state import AgentState, RouteDecision, EvidenceGrade
@@ -36,9 +38,42 @@ def llm():
                 api_key=settings.openai_api_key,
                 temperature=0,
             )
+        elif settings.llm_provider == "gemini":
+            if not settings.gemini_api_key:
+                raise RuntimeError(
+                    "GEMINI_API_KEY is required when LLM_PROVIDER is set to gemini"
+                )
+            _llm = ChatGoogleGenerativeAI(
+                model=settings.gemini_chat_model,
+                google_api_key=settings.gemini_api_key,
+                temperature=0,
+            )
         else:
             raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider}")
     return _llm
+
+
+def _message_text(message: BaseMessage) -> str:
+    content = message.content
+    if isinstance(content, str):
+        text = content
+    elif isinstance(content, list):
+        text_parts = []
+        for block in content:
+            if isinstance(block, str):
+                text_parts.append(block)
+            elif isinstance(block, dict):
+                block_text = block.get("text")
+                if isinstance(block_text, str):
+                    text_parts.append(block_text)
+        text = "".join(text_parts)
+    else:
+        raise TypeError("The chat model returned an unsupported content format.")
+
+    if not text.strip():
+        raise ValueError("The chat model returned no text content.")
+    return text
+
 
 def add_trace(state: AgentState, message: str):
     return [*state.get("trace", []), message]
@@ -283,12 +318,12 @@ def after_kb(state: AgentState) -> Literal["generate_from_kb", "rewrite_query", 
     return "insufficient"
 
 def rewrite_query(state: AgentState):
-    rewritten = llm().invoke(f"""
+    rewritten = _message_text(llm().invoke(f"""
 Rewrite this Tunisair company-information question for better retrieval from the approved
 official pages. Preserve intent, do not add unsupported facts, return
 only the rewritten query.
 Question: {state['question']}
-""").content.strip()
+""")).strip()
     return {
         "current_query": rewritten,
         "retry_count": state["retry_count"] + 1,
@@ -300,12 +335,12 @@ def generate_from_kb(state: AgentState):
         f"[Source: {d.metadata.get('source_url', d.metadata.get('source', 'unknown'))}]\n{d.page_content}"
         for d in state["kb_docs"]
     )
-    answer = llm().invoke(f"""
+    answer = _message_text(llm().invoke(f"""
 You answer questions about Tunisair. Answer only from the evidence below, in the user's
 language. Do not invent company information, current fares, or flight availability. If
 the evidence does not answer the question, clearly say so.
 Question: {state['question']}\n\nApproved Tunisair page evidence:\n{context}
-""").content
+"""))
     citations = []
     seen = set()
     for d in state["kb_docs"]:
@@ -380,25 +415,25 @@ def create_booking_link(state: AgentState):
     try:
         url = build_booking_url(origin_code, destination_code, departure_date, return_date)
     except ValueError as exc:
-        answer = llm().invoke(f"""
+        answer = _message_text(llm().invoke(f"""
 In the same language as the user's question, briefly ask them to correct the Tunisair
 round-trip details. Explain this validation issue without adding flight information:
 {exc}
 Question: {state['question']}
-""").content
+"""))
         return {
             "answer": answer,
             "source_used": "tunisair_booking",
             "trace": add_trace(state, "Booking link → requested valid route codes and dates"),
         }
 
-    answer = llm().invoke(f"""
+    answer = _message_text(llm().invoke(f"""
 In the same language as the user's question, say the official Tunisair round-trip search
 link is ready for {origin_code} to {destination_code}, departing {departure_date} and returning
 {return_date}. Tell the user to open the link to check current timetable and availability.
 Do not claim that a flight, seat, or fare is available.
 Question: {state['question']}
-""").content
+"""))
     return {
         "answer": answer,
         "source_used": "tunisair_booking_link",
@@ -407,7 +442,9 @@ Question: {state['question']}
     }
 
 def direct_answer(state: AgentState):
-    answer = llm().invoke(f"Respond briefly and naturally to: {state['question']}").content
+    answer = _message_text(
+        llm().invoke(f"Respond briefly and naturally to: {state['question']}")
+    )
     return {"answer": answer, "source_used": "direct", "trace": add_trace(state, "Direct response → no retrieval")}
 
 
